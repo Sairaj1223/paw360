@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import DueVaccines from "@/components/DueVaccines";
 import PetCard from "@/components/PetCard";
 import PetForm from "@/components/PetForm";
+import ReminderSwitch from "@/components/ReminderSwitch";
 import TodaysMedicines from "@/components/TodaysMedicines";
 import { errorMessage, isLoggedOut } from "@/lib/api";
 import { getMe, logout } from "@/lib/auth";
@@ -13,6 +14,7 @@ import { getTodaysMedicines } from "@/lib/medicines";
 import type { Medicine } from "@/lib/medicines";
 import { deletePet, getPets } from "@/lib/pets";
 import type { Pet } from "@/lib/pets";
+import { getEmailReminders } from "@/lib/reminders";
 import { getDueVaccinations } from "@/lib/vaccinations";
 import type { Vaccination } from "@/lib/vaccinations";
 
@@ -25,6 +27,7 @@ export default function PetsPage() {
   const [pets, setPets] = useState<Pet[] | null>(null); // null means "still loading"
   const [due, setDue] = useState<Vaccination[]>([]);
   const [medicines, setMedicines] = useState<Medicine[]>([]);
+  const [emailReminders, setEmailReminders] = useState(false);
   const [error, setError] = useState("");
   const [form, setForm] = useState<{ pet?: Pet } | null>(null); // null means "closed"
 
@@ -38,11 +41,12 @@ export default function PetsPage() {
 
   const loadPets = useCallback(
     () =>
-      Promise.all([getMe(), getPets(), getDueVaccinations(), getTodaysMedicines()]).then(([me, list, dueList, medicineList]) => {
+      Promise.all([getMe(), getPets(), getDueVaccinations(), getTodaysMedicines(), getEmailReminders()]).then(([me, list, dueList, medicineList, remindersOn]) => {
         setUser(me);
         setPets(list);
         setDue(dueList);
         setMedicines(medicineList);
+        setEmailReminders(remindersOn);
         setError("");
       }, showProblem),
     [showProblem],
@@ -111,6 +115,8 @@ export default function PetsPage() {
           ))}
         </ul>
       )}
+
+      {user && pets && <ReminderSwitch key={user.email} email={user.email} startsOn={emailReminders} />}
 
       {form && (
         <PetForm
