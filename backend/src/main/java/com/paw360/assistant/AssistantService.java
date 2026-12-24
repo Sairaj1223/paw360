@@ -1,10 +1,12 @@
 package com.paw360.assistant;
 
+import com.paw360.common.FileTypeChecker;
 import com.paw360.medicine.MedicineService;
 import com.paw360.pet.PetService;
 import com.paw360.vaccination.VaccinationService;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -48,12 +50,13 @@ public class AssistantService {
         return toResponse(ownerId, findMessages(petId));
     }
 
-    public ChatResponse ask(Long ownerId, Long petId, String question) {
+    public ChatResponse ask(Long ownerId, Long petId, String question, String photoText) {
         pets.checkOwner(ownerId, petId);
+        byte[] photo = readPhoto(photoText);
         boolean looksUrgent = EmergencyChecker.looksUrgent(question);
         AiClient.Answer answer;
         try {
-            answer = askAi(ownerId, petId, question);
+            answer = askAi(ownerId, petId, question, photo);
         } catch (ResponseStatusException e) {
             // In a possible emergency the owner always gets advice, even with no questions left.
             if (!looksUrgent) throw e;
@@ -61,7 +64,7 @@ public class AssistantService {
         }
         boolean urgent = looksUrgent || answer.urgent();
         messages.saveAll(List.of(
-                AssistantMessage.question(petId, question.trim()),
+                AssistantMessage.question(petId, question.trim(), photo != null),
                 AssistantMessage.answer(petId, answer.text(), urgent)));
         return toResponse(ownerId, findMessages(petId));
     }
@@ -71,7 +74,7 @@ public class AssistantService {
         messages.deleteForPet(petId);
     }
 
-    private AiClient.Answer askAi(Long ownerId, Long petId, String question) {
+    private AiClient.Answer askAi(Long ownerId, Long petId, String question, byte[] photo) {
         LocalDate today = LocalDate.now();
         if (messages.useQuestion(ownerId, today, dailyLimit) == 0) {
             throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "No questions left today");
@@ -81,15 +84,34 @@ public class AssistantService {
         List<AssistantMessage> earlier = findMessages(petId);
         List<AiClient.Turn> conversation = new ArrayList<>(
                 earlier.subList(Math.max(0, earlier.size() - MEMORY), earlier.size()).stream()
-                        .map(m -> new AiClient.Turn(m.isFromUser(), m.getText())).toList());
+                        .map(m -> new AiClient.Turn(m.isFromUser(), textForAi(m))).toList());
         conversation.add(new AiClient.Turn(true, question.trim()));
         try {
-            return ai.answer(instructions, conversation);
+            return ai.answer(instructions, conversation, photo);
         } catch (AiClient.NoAnswerException e) {
             log.warn("The assistant could not answer: {}", e.getMessage());
             messages.giveBackQuestion(ownerId, today);
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "The assistant is busy");
         }
+    }
+
+    /** Photos are not stored, so the AI only learns that there was one. */
+    private static String textForAi(AssistantMessage message) {
+        return message.isHasPhoto()
+                ? message.getText() + "\n[There was a photo here that you can no longer see.]"
+                : message.getText();
+    }
+
+    /** Checks the real content, not just what the browser says it is. */
+    private static byte[] readPhoto(String photoText) {
+        if (photoText == null) return null;
+        try {
+            byte[] photo = Base64.getDecoder().decode(photoText);
+            if (FileTypeChecker.findType(photo).filter("image/jpeg"::equals).isPresent()) return photo;
+        } catch (IllegalArgumentException e) {
+            // Not Base64: the answer below is the same.
+        }
+        throw new ResponseStatusException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "The photo must be a JPEG");
     }
 
     private List<AssistantMessage> findMessages(Long petId) {

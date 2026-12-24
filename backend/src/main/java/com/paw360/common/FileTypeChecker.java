@@ -1,4 +1,4 @@
-package com.paw360.record;
+package com.paw360.common;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
@@ -8,7 +8,7 @@ import java.util.Optional;
  * Finds the real type of a file from its first bytes. A file name proves nothing:
  * anyone can rename "virus.exe" to "report.pdf".
  */
-final class FileTypeChecker {
+public final class FileTypeChecker {
 
     private static final byte[] PDF = "%PDF-".getBytes(StandardCharsets.US_ASCII);
     private static final byte[] JPEG = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF};
@@ -17,7 +17,7 @@ final class FileTypeChecker {
     private FileTypeChecker() {
     }
 
-    static Optional<String> findType(byte[] content) {
+    public static Optional<String> findType(byte[] content) {
         if (startsWith(content, PDF)) return Optional.of("application/pdf");
         if (startsWith(content, JPEG)) return Optional.of("image/jpeg");
         if (startsWith(content, PNG)) return Optional.of("image/png");

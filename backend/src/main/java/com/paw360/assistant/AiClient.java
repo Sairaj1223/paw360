@@ -19,5 +19,6 @@ public interface AiClient {
         }
     }
 
-    Answer answer(String instructions, List<Turn> conversation);
+    /** The photo is a JPEG that belongs to the last question, or null. */
+    Answer answer(String instructions, List<Turn> conversation, byte[] photo);
 }

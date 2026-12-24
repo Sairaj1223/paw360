@@ -31,7 +31,7 @@ public class AssistantController {
     @PostMapping
     public ChatResponse ask(@AuthenticationPrincipal LoggedInUser user, @PathVariable("petId") Long petId,
             @Valid @RequestBody AskRequest request) {
-        return service.ask(user.getId(), petId, request.question());
+        return service.ask(user.getId(), petId, request.question(), request.photo());
     }
 
     @DeleteMapping

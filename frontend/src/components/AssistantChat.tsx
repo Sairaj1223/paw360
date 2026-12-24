@@ -8,6 +8,7 @@ import { askAssistant, clearChat, getChat } from "@/lib/assistant";
 import type { Chat, ChatMessage } from "@/lib/assistant";
 import { openFresh } from "@/lib/auth";
 import { getPet } from "@/lib/pets";
+import { preparePhoto } from "@/lib/photo";
 import type { Pet } from "@/lib/pets";
 import { clinicsNearMe } from "@/lib/vaccinations";
 
@@ -17,11 +18,14 @@ const suggestions = [
   "Which foods are unsafe for my pet?",
 ];
 
+const photoQuestion = "What do you notice in this photo?"; // used if the user types nothing
+
 function Message({ message }: { message: ChatMessage }) {
   if (message.fromUser) {
     return (
       <li className="ml-auto max-w-[85%] rounded-3xl rounded-br-lg bg-emerald-700 px-4 py-3 text-white">
         <span className="sr-only">You: </span>
+        {message.hasPhoto && <p className="mb-1 text-sm font-semibold">📷 Photo sent</p>}
         <p className="whitespace-pre-wrap break-words">{message.text}</p>
       </li>
     );
@@ -45,10 +49,12 @@ export default function AssistantChat() {
   const [pet, setPet] = useState<Pet | null>(null);
   const [chat, setChat] = useState<Chat | null>(null);
   const [question, setQuestion] = useState("");
+  const [photo, setPhoto] = useState<string | null>(null);
   const [waitingFor, setWaitingFor] = useState<string | null>(null); // the question being answered
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState("");
   const end = useRef<HTMLDivElement>(null);
+  const photoInput = useRef<HTMLInputElement>(null);
 
   const showProblem = useCallback((problem: unknown) => {
     if (isLoggedOut(problem)) openFresh("/login");
@@ -67,15 +73,27 @@ export default function AssistantChat() {
     end.current?.scrollIntoView({ block: "end" });
   }, [chat, waitingFor]);
 
-  async function ask(text: string) {
-    if (!text.trim() || waitingFor !== null) return;
-    setWaitingFor(text.trim());
+  async function choosePhoto(file: File | undefined) {
+    if (!file) return;
+    setError("");
+    try {
+      setPhoto(await preparePhoto(file));
+    } catch (problem) {
+      setError(errorMessage(problem));
+    }
+  }
+
+  async function ask(typed: string) {
+    const text = typed.trim() || (photo ? photoQuestion : "");
+    if (!text || waitingFor !== null) return;
+    setWaitingFor(text);
     setQuestion("");
     setError("");
     try {
-      setChat(await askAssistant(petId, text));
+      setChat(await askAssistant(petId, text, photo));
+      setPhoto(null);
     } catch (problem) {
-      setQuestion(text); // Nobody should have to type it again.
+      setQuestion(typed); // Nobody should have to type it again.
       showProblem(problem);
     }
     setWaitingFor(null);
@@ -98,7 +116,7 @@ export default function AssistantChat() {
       <Link href={`/pets/${petId}`} className="font-semibold text-emerald-800 hover:underline">← {pet?.name ?? "Back"}</Link>
       <h1 className="mt-4 text-3xl font-bold tracking-tight">AI assistant</h1>
       <p className="mt-2 text-stone-700">
-        General pet care help{pet && ` for ${pet.name}`}. It isn&apos;t a vet and can be wrong.
+        General pet care help{pet && ` for ${pet.name}`}. It isn&apos;t a vet, can be wrong, and can&apos;t diagnose from a photo.
       </p>
       <p className="mt-3 rounded-2xl bg-red-50 p-3 text-sm text-red-900">
         In an emergency, don&apos;t wait for an answer.{" "}
@@ -122,7 +140,7 @@ export default function AssistantChat() {
         {chat?.messages.map((message) => <Message key={message.id} message={message} />)}
         {waitingFor !== null && (
           <>
-            <Message message={{ id: 0, fromUser: true, text: waitingFor, urgent: false }} />
+            <Message message={{ id: 0, fromUser: true, text: waitingFor, urgent: false, hasPhoto: photo !== null }} />
             <li className="mr-auto px-2 text-stone-600">Thinking...</li>
           </>
         )}
@@ -132,6 +150,13 @@ export default function AssistantChat() {
       {chat && (
         <div className="sticky bottom-0 mt-auto bg-background pb-5 pt-4">
           {error && <p role="alert" className="mb-3 text-red-700">{error}</p>}
+          {photo && waitingFor === null && (
+            <div className="mb-3 flex items-center gap-3">
+              {/* eslint-disable-next-line @next/next/no-img-element -- a local preview, not a file on the website */}
+              <img src={photo} alt="The photo you chose" className="size-20 rounded-2xl object-cover" />
+              <button onClick={() => setPhoto(null)} className="font-semibold text-red-700 underline">Remove photo</button>
+            </div>
+          )}
           <form
             onSubmit={(event) => {
               event.preventDefault();
@@ -143,7 +168,6 @@ export default function AssistantChat() {
               aria-label="Your question"
               rows={2}
               maxLength={1000}
-              required
               value={question}
               onChange={(event) => setQuestion(event.target.value)}
               onKeyDown={(event) => {
@@ -155,13 +179,27 @@ export default function AssistantChat() {
               placeholder="Ask about food, grooming, behaviour..."
               className="min-w-0 flex-1 resize-none rounded-2xl border border-stone-300 bg-white px-3 py-2.5 outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-200"
             />
+            <input
+              ref={photoInput}
+              type="file"
+              accept="image/*"
+              aria-label="Choose a photo"
+              className="hidden"
+              onChange={(event) => {
+                choosePhoto(event.target.files?.[0]);
+                event.target.value = ""; // So the same photo can be chosen again.
+              }}
+            />
+            <button type="button" onClick={() => photoInput.current?.click()} disabled={waitingFor !== null} aria-label="Add a photo" className="rounded-full bg-violet-100 px-4 py-3 hover:bg-violet-200 disabled:opacity-60">
+              📷
+            </button>
             <button disabled={waitingFor !== null} className="rounded-full bg-emerald-700 px-5 py-3 font-semibold text-white hover:bg-emerald-800 disabled:opacity-60">
               Ask
             </button>
           </form>
           <p className="mt-2 text-sm text-stone-600">
-            {chat.questionsLeft} question{chat.questionsLeft === 1 ? "" : "s"} left today. Your question and your pet&apos;s breed, age, weight,
-            medicines and vaccines are sent to Google Gemini. Don&apos;t include personal details.
+            {chat.questionsLeft} question{chat.questionsLeft === 1 ? "" : "s"} left today. Your question, any photo, and your pet&apos;s breed, age, weight,
+            medicines and vaccines are sent to Google Gemini. Don&apos;t include people or personal details. Paw360 doesn&apos;t keep the photo.
           </p>
           {chat.messages.length > 0 &&
             (confirming ? (

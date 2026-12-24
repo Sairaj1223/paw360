@@ -1,5 +1,6 @@
 package com.paw360.record;
 
+import com.paw360.common.FileTypeChecker;
 import com.paw360.common.NotFoundException;
 import com.paw360.pet.PetService;
 import java.io.IOException;

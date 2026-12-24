@@ -32,29 +32,34 @@ public class AssistantMessage {
     private boolean urgent;
 
     @Column(nullable = false)
+    private boolean hasPhoto;
+
+    @Column(nullable = false)
     private Instant createdAt = Instant.now();
 
     protected AssistantMessage() {
         // Hibernate needs an empty constructor.
     }
 
-    private AssistantMessage(Long petId, boolean fromUser, String text, boolean urgent) {
+    private AssistantMessage(Long petId, boolean fromUser, String text, boolean urgent, boolean hasPhoto) {
         this.petId = petId;
         this.fromUser = fromUser;
         this.text = text.length() <= MAX_LENGTH ? text : text.substring(0, MAX_LENGTH);
         this.urgent = urgent;
+        this.hasPhoto = hasPhoto;
     }
 
-    static AssistantMessage question(Long petId, String text) {
-        return new AssistantMessage(petId, true, text, false);
+    static AssistantMessage question(Long petId, String text, boolean hasPhoto) {
+        return new AssistantMessage(petId, true, text, false, hasPhoto);
     }
 
     static AssistantMessage answer(Long petId, String text, boolean urgent) {
-        return new AssistantMessage(petId, false, text, urgent);
+        return new AssistantMessage(petId, false, text, urgent, false);
     }
 
     public Long getId() { return id; }
     public boolean isFromUser() { return fromUser; }
     public String getText() { return text; }
     public boolean isUrgent() { return urgent; }
+    public boolean isHasPhoto() { return hasPhoto; }
 }
