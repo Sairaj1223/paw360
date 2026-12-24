@@ -1,4 +1,5 @@
 // Everything the website needs to talk to the pets API.
+import { request } from "./api";
 
 export const SPECIES = {
   DOG: { label: "Dog", icon: "🐶" },
@@ -30,37 +31,23 @@ export type PetInput = {
 
 export type Pet = PetInput & { id: number; ageInMonths: number | null };
 
-async function send(path: string, method = "GET", body?: PetInput) {
-  const response = await fetch(`/api/pets${path}`, {
-    method,
-    headers: body ? { "Content-Type": "application/json" } : undefined,
-    body: body ? JSON.stringify(body) : undefined,
-  });
-  if (response.status === 400) {
-    throw new Error("Some details are not valid. Please check the form.");
-  }
-  if (response.status === 404) {
-    throw new Error("This pet no longer exists. Please refresh the page.");
-  }
-  if (!response.ok) {
-    throw new Error("Could not reach the server. Is the backend running?");
-  }
-  return response;
+export async function getPets(): Promise<Pet[]> {
+  return (await request("/pets")).json();
 }
 
-export async function getPets(): Promise<Pet[]> {
-  return (await send("")).json();
+export async function getPet(id: number): Promise<Pet> {
+  return (await request(`/pets/${id}`)).json();
 }
 
 export async function savePet(input: PetInput, id?: number): Promise<Pet> {
   const response = id
-    ? await send(`/${id}`, "PUT", input)
-    : await send("", "POST", input);
+    ? await request(`/pets/${id}`, "PUT", input)
+    : await request("/pets", "POST", input);
   return response.json();
 }
 
 export async function deletePet(id: number): Promise<void> {
-  await send(`/${id}`, "DELETE");
+  await request(`/pets/${id}`, "DELETE");
 }
 
 export function formatAge(months: number | null): string {
@@ -71,8 +58,10 @@ export function formatAge(months: number | null): string {
   return `${years} year${years === 1 ? "" : "s"}`;
 }
 
-export function errorMessage(error: unknown): string {
-  // fetch throws a TypeError when it cannot connect at all.
-  if (error instanceof TypeError) return "Could not connect. Please try again.";
-  return error instanceof Error ? error.message : "Something went wrong.";
+/** One line such as "3 years · Male · 24.5 kg". */
+export function describePet(pet: Pet): string {
+  const parts = [formatAge(pet.ageInMonths)];
+  if (pet.gender !== "UNKNOWN") parts.push(GENDERS[pet.gender]);
+  if (pet.weightKg !== null) parts.push(`${pet.weightKg} kg`);
+  return parts.join(" · ");
 }

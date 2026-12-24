@@ -1,29 +1,46 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import DueVaccines from "@/components/DueVaccines";
 import PetCard from "@/components/PetCard";
 import PetForm from "@/components/PetForm";
-import { deletePet, errorMessage, getPets } from "@/lib/pets";
+import { errorMessage, isLoggedOut } from "@/lib/api";
+import { getMe, logout } from "@/lib/auth";
+import type { User } from "@/lib/auth";
+import { deletePet, getPets } from "@/lib/pets";
 import type { Pet } from "@/lib/pets";
+import { getDueVaccinations } from "@/lib/vaccinations";
+import type { Vaccination } from "@/lib/vaccinations";
 
 const primaryButton =
   "rounded-full bg-emerald-700 px-5 py-2.5 font-semibold text-white transition-colors hover:bg-emerald-800";
 
 export default function PetsPage() {
+  const router = useRouter();
+  const [user, setUser] = useState<User | null>(null);
   const [pets, setPets] = useState<Pet[] | null>(null); // null means "still loading"
+  const [due, setDue] = useState<Vaccination[]>([]);
   const [error, setError] = useState("");
   const [form, setForm] = useState<{ pet?: Pet } | null>(null); // null means "closed"
 
+  const showProblem = useCallback(
+    (problem: unknown) => {
+      if (isLoggedOut(problem)) router.replace("/login");
+      else setError(errorMessage(problem));
+    },
+    [router],
+  );
+
   const loadPets = useCallback(
     () =>
-      getPets().then(
-        (list) => {
-          setPets(list);
-          setError("");
-        },
-        (problem) => setError(errorMessage(problem)),
-      ),
-    [],
+      Promise.all([getMe(), getPets(), getDueVaccinations()]).then(([me, list, dueList]) => {
+        setUser(me);
+        setPets(list);
+        setDue(dueList);
+        setError("");
+      }, showProblem),
+    [showProblem],
   );
 
   useEffect(() => {
@@ -35,12 +52,28 @@ export default function PetsPage() {
       await deletePet(id);
       await loadPets();
     } catch (problem) {
-      setError(errorMessage(problem));
+      showProblem(problem);
+    }
+  }
+
+  async function handleLogout() {
+    try {
+      await logout();
+      router.replace("/login");
+    } catch (problem) {
+      showProblem(problem);
     }
   }
 
   return (
     <main className="mx-auto w-full max-w-5xl flex-1 px-5 py-8 sm:py-12">
+      {user && (
+        <div className="mb-6 flex items-center justify-between gap-4 text-stone-600">
+          <p className="truncate">Hi, {user.name}</p>
+          <button onClick={handleLogout} className="shrink-0 font-semibold text-emerald-800 hover:underline">Log out</button>
+        </div>
+      )}
+
       <header className="mb-8 flex items-center justify-between gap-4">
         <h1 className="text-3xl font-bold tracking-tight">My Pets</h1>
         <button onClick={() => setForm({})} className={primaryButton}>Add pet</button>
@@ -52,6 +85,8 @@ export default function PetsPage() {
           <button onClick={loadPets} className="font-semibold underline">Try again</button>
         </div>
       )}
+
+      {pets && due.length > 0 && <DueVaccines due={due} pets={pets} />}
 
       {pets === null && !error && <p role="status" className="text-stone-600">Loading your pets...</p>}
 

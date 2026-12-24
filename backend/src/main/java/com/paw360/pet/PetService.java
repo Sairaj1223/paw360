@@ -5,7 +5,7 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** The logic for pets. */
+/** The logic for pets. Every method needs the owner, so users only reach their own pets. */
 @Service
 @Transactional(readOnly = true)
 public class PetService {
@@ -16,35 +16,40 @@ public class PetService {
         this.pets = pets;
     }
 
-    public List<PetResponse> findAll() {
-        return pets.findAllByOrderByNameAsc().stream().map(PetResponse::from).toList();
+    public List<PetResponse> findAll(Long ownerId) {
+        return pets.findAllByOwnerIdOrderByNameAsc(ownerId).stream().map(PetResponse::from).toList();
     }
 
-    public PetResponse findOne(Long id) {
-        return PetResponse.from(getPet(id));
+    public PetResponse findOne(Long ownerId, Long id) {
+        return PetResponse.from(getPet(ownerId, id));
     }
 
     @Transactional
-    public PetResponse create(PetRequest request) {
-        Pet pet = new Pet();
+    public PetResponse create(Long ownerId, PetRequest request) {
+        Pet pet = new Pet(ownerId);
         copy(request, pet);
         return PetResponse.from(pets.save(pet));
     }
 
     @Transactional
-    public PetResponse update(Long id, PetRequest request) {
-        Pet pet = getPet(id);
+    public PetResponse update(Long ownerId, Long id, PetRequest request) {
+        Pet pet = getPet(ownerId, id);
         copy(request, pet);
         return PetResponse.from(pet);
     }
 
     @Transactional
-    public void delete(Long id) {
-        pets.delete(getPet(id));
+    public void delete(Long ownerId, Long id) {
+        pets.delete(getPet(ownerId, id));
     }
 
-    private Pet getPet(Long id) {
-        return pets.findById(id).orElseThrow(() -> new NotFoundException("Pet not found"));
+    /** Other modules call this before touching anything that belongs to a pet. */
+    public void checkOwner(Long ownerId, Long petId) {
+        getPet(ownerId, petId);
+    }
+
+    private Pet getPet(Long ownerId, Long id) {
+        return pets.findByIdAndOwnerId(id, ownerId).orElseThrow(() -> new NotFoundException("Pet not found"));
     }
 
     private void copy(PetRequest request, Pet pet) {

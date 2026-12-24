@@ -1,7 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
-import { formatAge, GENDERS, SPECIES } from "@/lib/pets";
+import { describePet, SPECIES } from "@/lib/pets";
 import type { Pet } from "@/lib/pets";
 
 type Props = {
@@ -30,15 +31,15 @@ export default function PetCard({ pet, onEdit, onDelete }: Props) {
           {species.icon}
         </span>
         <div className="min-w-0">
-          <h2 className="truncate text-xl font-bold">{pet.name}</h2>
+          <h2 className="truncate text-xl font-bold">
+            <Link href={`/pets/${pet.id}`} className="hover:underline">{pet.name}</Link>
+          </h2>
           <p className="truncate text-stone-600">{pet.breed ?? species.label}</p>
         </div>
       </div>
 
       <p className="text-sm text-stone-700">
-        {[formatAge(pet.ageInMonths), GENDERS[pet.gender] === "Not sure" ? null : GENDERS[pet.gender], pet.weightKg && `${pet.weightKg} kg`]
-          .filter(Boolean)
-          .join(" · ")}
+        {describePet(pet)}
       </p>
       {pet.notes && <p className="line-clamp-3 break-words text-sm text-stone-600">{pet.notes}</p>}
 
@@ -53,6 +54,7 @@ export default function PetCard({ pet, onEdit, onDelete }: Props) {
           </>
         ) : (
           <>
+            <Link href={`/pets/${pet.id}`} aria-label={`${pet.name}'s vaccinations`} className={`${button} bg-emerald-700 text-white hover:bg-emerald-800`}>Vaccinations</Link>
             <button onClick={onEdit} aria-label={`Edit ${pet.name}`} className={`${button} bg-emerald-50 text-emerald-800 hover:bg-emerald-100`}>Edit</button>
             <button onClick={() => setConfirming(true)} aria-label={`Delete ${pet.name}`} className={`${button} text-red-700 hover:bg-red-50`}>Delete</button>
           </>

@@ -23,6 +23,9 @@ public class Pet {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(nullable = false, updatable = false)
+    private Long ownerId;
+
     @Column(nullable = false, length = 80)
     private String name;
 
@@ -60,6 +63,14 @@ public class Pet {
     @PreUpdate
     void beforeUpdate() {
         updatedAt = Instant.now();
+    }
+
+    protected Pet() {
+        // Hibernate needs an empty constructor.
+    }
+
+    public Pet(Long ownerId) {
+        this.ownerId = ownerId;
     }
 
     public Long getId() { return id; }
