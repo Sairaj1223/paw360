@@ -13,7 +13,7 @@ export type ReadField = (name: string) => string | null;
 type Props = {
   title: string;
   children: ReactNode;
-  onSubmit: (read: ReadField) => Promise<void>; // throw an Error to show its message
+  onSubmit: (read: ReadField, form: FormData) => Promise<void>; // throw an Error to show its message
   onClose: () => void;
 };
 
@@ -33,7 +33,7 @@ export default function FormDialog({ title, children, onSubmit, onClose }: Props
     setSaving(true);
     setError("");
     try {
-      await onSubmit((name) => String(form.get(name) ?? "").trim() || null);
+      await onSubmit((name) => String(form.get(name) ?? "").trim() || null, form);
     } catch (problem) {
       setError(errorMessage(problem));
       setSaving(false);

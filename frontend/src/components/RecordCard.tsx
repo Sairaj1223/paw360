@@ -7,14 +7,15 @@ type Props = {
   badge: { label: string; style: string };
   lines: (string | null)[];
   mainAction?: { label: string; description: string; onClick: () => void };
-  onEdit: () => void;
+  link?: { label: string; description: string; href: string }; // opens in a new tab
+  onEdit?: () => void; // leave out if the record cannot be edited
   onDelete: () => Promise<void>;
 };
 
 const button = "rounded-full px-4 py-2 text-sm font-semibold disabled:opacity-60";
 
 // One vaccine or medicine in a pet's list.
-export default function RecordCard({ title, badge, lines, mainAction, onEdit, onDelete }: Props) {
+export default function RecordCard({ title, badge, lines, mainAction, link, onEdit, onDelete }: Props) {
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
@@ -47,7 +48,12 @@ export default function RecordCard({ title, badge, lines, mainAction, onEdit, on
             {mainAction && (
               <button onClick={mainAction.onClick} aria-label={mainAction.description} className={`${button} bg-emerald-700 text-white hover:bg-emerald-800`}>{mainAction.label}</button>
             )}
-            <button onClick={onEdit} aria-label={`Edit ${title}`} className={`${button} bg-emerald-50 text-emerald-800 hover:bg-emerald-100`}>Edit</button>
+            {link && (
+              <a href={link.href} target="_blank" rel="noopener noreferrer" aria-label={link.description} className={`${button} bg-emerald-700 text-white hover:bg-emerald-800`}>{link.label}</a>
+            )}
+            {onEdit && (
+              <button onClick={onEdit} aria-label={`Edit ${title}`} className={`${button} bg-emerald-50 text-emerald-800 hover:bg-emerald-100`}>Edit</button>
+            )}
             <button onClick={() => setConfirming(true)} aria-label={`Delete ${title}`} className={`${button} text-red-700 hover:bg-red-50`}>Delete</button>
           </>
         )}

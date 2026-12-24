@@ -23,11 +23,12 @@ async function getCsrfToken() {
 export async function request(
   path: string,
   method: "GET" | "POST" | "PUT" | "DELETE" = "GET",
-  body?: object | URLSearchParams,
+  body?: object | URLSearchParams | FormData,
 ): Promise<Response> {
   const headers: Record<string, string> = {};
   if (method !== "GET") headers["X-XSRF-TOKEN"] = await getCsrfToken();
-  const isForm = body instanceof URLSearchParams;
+  // The browser sets the right content type for forms by itself.
+  const isForm = body instanceof URLSearchParams || body instanceof FormData;
   if (body && !isForm) headers["Content-Type"] = "application/json";
 
   const response = await fetch(`/api${path}`, {
@@ -46,6 +47,8 @@ function messageFor(status: number) {
   if (status === 401) return "Please log in again.";
   if (status === 403) return "Your page is out of date. Please refresh and try again.";
   if (status === 404) return "This no longer exists. Please refresh the page.";
+  if (status === 413) return "This file is too big.";
+  if (status === 415) return "Only PDF, JPG and PNG files are allowed.";
   return "Could not reach the server. Is the backend running?";
 }
 
