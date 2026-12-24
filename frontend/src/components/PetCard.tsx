@@ -54,7 +54,7 @@ export default function PetCard({ pet, onEdit, onDelete }: Props) {
           </>
         ) : (
           <>
-            <Link href={`/pets/${pet.id}`} aria-label={`${pet.name}'s vaccinations`} className={`${button} bg-emerald-700 text-white hover:bg-emerald-800`}>Vaccinations</Link>
+            <Link href={`/pets/${pet.id}`} aria-label={`${pet.name}'s health records`} className={`${button} bg-emerald-700 text-white hover:bg-emerald-800`}>Health records</Link>
             <button onClick={onEdit} aria-label={`Edit ${pet.name}`} className={`${button} bg-emerald-50 text-emerald-800 hover:bg-emerald-100`}>Edit</button>
             <button onClick={() => setConfirming(true)} aria-label={`Delete ${pet.name}`} className={`${button} text-red-700 hover:bg-red-50`}>Delete</button>
           </>

@@ -5,9 +5,12 @@ import { useCallback, useEffect, useState } from "react";
 import DueVaccines from "@/components/DueVaccines";
 import PetCard from "@/components/PetCard";
 import PetForm from "@/components/PetForm";
+import TodaysMedicines from "@/components/TodaysMedicines";
 import { errorMessage, isLoggedOut } from "@/lib/api";
 import { getMe, logout } from "@/lib/auth";
 import type { User } from "@/lib/auth";
+import { getTodaysMedicines } from "@/lib/medicines";
+import type { Medicine } from "@/lib/medicines";
 import { deletePet, getPets } from "@/lib/pets";
 import type { Pet } from "@/lib/pets";
 import { getDueVaccinations } from "@/lib/vaccinations";
@@ -21,6 +24,7 @@ export default function PetsPage() {
   const [user, setUser] = useState<User | null>(null);
   const [pets, setPets] = useState<Pet[] | null>(null); // null means "still loading"
   const [due, setDue] = useState<Vaccination[]>([]);
+  const [medicines, setMedicines] = useState<Medicine[]>([]);
   const [error, setError] = useState("");
   const [form, setForm] = useState<{ pet?: Pet } | null>(null); // null means "closed"
 
@@ -34,10 +38,11 @@ export default function PetsPage() {
 
   const loadPets = useCallback(
     () =>
-      Promise.all([getMe(), getPets(), getDueVaccinations()]).then(([me, list, dueList]) => {
+      Promise.all([getMe(), getPets(), getDueVaccinations(), getTodaysMedicines()]).then(([me, list, dueList, medicineList]) => {
         setUser(me);
         setPets(list);
         setDue(dueList);
+        setMedicines(medicineList);
         setError("");
       }, showProblem),
     [showProblem],
@@ -86,6 +91,7 @@ export default function PetsPage() {
         </div>
       )}
 
+      {pets && medicines.length > 0 && <TodaysMedicines medicines={medicines} pets={pets} />}
       {pets && due.length > 0 && <DueVaccines due={due} pets={pets} />}
 
       {pets === null && !error && <p role="status" className="text-stone-600">Loading your pets...</p>}

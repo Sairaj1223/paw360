@@ -3,22 +3,34 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import MedicineForm from "@/components/MedicineForm";
+import RecordCard from "@/components/RecordCard";
 import VaccinationForm from "@/components/VaccinationForm";
 import VaccinationItem from "@/components/VaccinationItem";
 import { ApiError, errorMessage, isLoggedOut } from "@/lib/api";
+import { formatDate } from "@/lib/dates";
+import { deleteMedicine, describeDose, getMedicines, MEDICINE_STATUS } from "@/lib/medicines";
+import type { Medicine } from "@/lib/medicines";
 import { describePet, getPet, SPECIES } from "@/lib/pets";
 import type { Pet } from "@/lib/pets";
 import { deleteVaccination, getVaccinations } from "@/lib/vaccinations";
 import type { Vaccination } from "@/lib/vaccinations";
 
-type OpenForm = { mode: "add" | "edit" | "given"; vaccination?: Vaccination };
+type OpenForm =
+  | { type: "vaccination"; mode: "add" | "edit" | "given"; vaccination?: Vaccination }
+  | { type: "medicine"; medicine?: Medicine };
+
+type Data = { pet: Pet; medicines: Medicine[]; vaccinations: Vaccination[] };
+
+const addButton = "rounded-full bg-emerald-700 px-5 py-2.5 font-semibold text-white hover:bg-emerald-800";
+const emptyBox = "mt-5 rounded-3xl border border-stone-200 bg-white px-6 py-10 text-center text-stone-600";
 
 const clinicsNearMe = "https://www.google.com/maps/search/?api=1&query=veterinary+clinic+near+me";
 
 export default function PetDetails() {
   const router = useRouter();
   const petId = Number(useParams<{ id: string }>().id);
-  const [data, setData] = useState<{ pet: Pet; vaccinations: Vaccination[] } | null>(null);
+  const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState("");
   const [form, setForm] = useState<OpenForm | null>(null);
 
@@ -33,8 +45,8 @@ export default function PetDetails() {
 
   const load = useCallback(
     () =>
-      Promise.all([getPet(petId), getVaccinations(petId)]).then(([pet, vaccinations]) => {
-        setData({ pet, vaccinations });
+      Promise.all([getPet(petId), getMedicines(petId), getVaccinations(petId)]).then(([pet, medicines, vaccinations]) => {
+        setData({ pet, medicines, vaccinations });
         setError("");
       }, showProblem),
     [petId, showProblem],
@@ -44,13 +56,22 @@ export default function PetDetails() {
     load();
   }, [load]);
 
-  async function handleDelete(id: number) {
+  async function handleDelete(deleteRecord: (petId: number, id: number) => Promise<void>, id: number) {
     try {
-      await deleteVaccination(petId, id);
+      await deleteRecord(petId, id);
       await load();
     } catch (problem) {
       showProblem(problem);
     }
+  }
+
+  function closeForm() {
+    setForm(null);
+  }
+
+  function handleSaved() {
+    closeForm();
+    load();
   }
 
   return (
@@ -73,10 +94,40 @@ export default function PetDetails() {
             </div>
           </header>
 
+          <section aria-labelledby="medicines-title" className="mt-10">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 id="medicines-title" className="text-2xl font-bold">Medicines</h2>
+              <button onClick={() => setForm({ type: "medicine" })} className={addButton}>Add medicine</button>
+            </div>
+
+            {data.medicines.length === 0 ? (
+              <p className={emptyBox}>No medicines yet. Add one from your vet&apos;s prescription.</p>
+            ) : (
+              <ul className="mt-5 flex flex-col gap-4">
+                {data.medicines.map((medicine) => (
+                  <RecordCard
+                    key={medicine.id}
+                    title={medicine.medicineName}
+                    badge={MEDICINE_STATUS[medicine.status]}
+                    lines={[
+                      describeDose(medicine),
+                      medicine.endDate
+                        ? `${formatDate(medicine.startDate)} to ${formatDate(medicine.endDate)}`
+                        : `From ${formatDate(medicine.startDate)}, no end date`,
+                      medicine.instructions,
+                    ]}
+                    onEdit={() => setForm({ type: "medicine", medicine })}
+                    onDelete={() => handleDelete(deleteMedicine, medicine.id)}
+                  />
+                ))}
+              </ul>
+            )}
+          </section>
+
           <section aria-labelledby="vaccinations-title" className="mt-10">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 id="vaccinations-title" className="text-2xl font-bold">Vaccinations</h2>
-              <button onClick={() => setForm({ mode: "add" })} className="rounded-full bg-emerald-700 px-5 py-2.5 font-semibold text-white hover:bg-emerald-800">
+              <button onClick={() => setForm({ type: "vaccination", mode: "add" })} className={addButton}>
                 Add vaccine
               </button>
             </div>
@@ -85,7 +136,7 @@ export default function PetDetails() {
             </a>
 
             {data.vaccinations.length === 0 ? (
-              <p className="mt-5 rounded-3xl border border-stone-200 bg-white px-6 py-10 text-center text-stone-600">
+              <p className={emptyBox}>
                 No vaccines yet. Add one from your vet&apos;s vaccination card.
               </p>
             ) : (
@@ -94,9 +145,9 @@ export default function PetDetails() {
                   <VaccinationItem
                     key={vaccination.id}
                     vaccination={vaccination}
-                    onGiven={() => setForm({ mode: "given", vaccination })}
-                    onEdit={() => setForm({ mode: "edit", vaccination })}
-                    onDelete={() => handleDelete(vaccination.id)}
+                    onGiven={() => setForm({ type: "vaccination", mode: "given", vaccination })}
+                    onEdit={() => setForm({ type: "vaccination", mode: "edit", vaccination })}
+                    onDelete={() => handleDelete(deleteVaccination, vaccination.id)}
                   />
                 ))}
               </ul>
@@ -105,17 +156,11 @@ export default function PetDetails() {
         </>
       )}
 
-      {form && (
-        <VaccinationForm
-          petId={petId}
-          mode={form.mode}
-          vaccination={form.vaccination}
-          onClose={() => setForm(null)}
-          onSaved={() => {
-            setForm(null);
-            load();
-          }}
-        />
+      {form?.type === "medicine" && (
+        <MedicineForm petId={petId} medicine={form.medicine} onClose={closeForm} onSaved={handleSaved} />
+      )}
+      {form?.type === "vaccination" && (
+        <VaccinationForm petId={petId} mode={form.mode} vaccination={form.vaccination} onClose={closeForm} onSaved={handleSaved} />
       )}
     </main>
   );
