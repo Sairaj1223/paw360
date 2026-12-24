@@ -19,6 +19,7 @@ public interface VaccinationReminderRepository extends JpaRepository<Vaccination
             join Pet p on p.id = v.petId
             join AppUser u on u.id = p.ownerId
             where u.emailReminders = true
+              and u.emailVerified = true
               and v.nextDueOn <= :until
               and not exists (
                   select r.id from VaccinationReminder r

@@ -1,14 +1,14 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import DueVaccines from "@/components/DueVaccines";
 import PetCard from "@/components/PetCard";
 import PetForm from "@/components/PetForm";
 import ReminderSwitch from "@/components/ReminderSwitch";
 import TodaysMedicines from "@/components/TodaysMedicines";
+import VerifyNotice from "@/components/VerifyNotice";
 import { errorMessage, isLoggedOut } from "@/lib/api";
-import { getMe, logout } from "@/lib/auth";
+import { getMe, logout, openFresh } from "@/lib/auth";
 import type { User } from "@/lib/auth";
 import { getTodaysMedicines } from "@/lib/medicines";
 import type { Medicine } from "@/lib/medicines";
@@ -22,7 +22,6 @@ const primaryButton =
   "rounded-full bg-emerald-700 px-5 py-2.5 font-semibold text-white transition-colors hover:bg-emerald-800";
 
 export default function PetsPage() {
-  const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
   const [pets, setPets] = useState<Pet[] | null>(null); // null means "still loading"
   const [due, setDue] = useState<Vaccination[]>([]);
@@ -33,10 +32,10 @@ export default function PetsPage() {
 
   const showProblem = useCallback(
     (problem: unknown) => {
-      if (isLoggedOut(problem)) router.replace("/login");
+      if (isLoggedOut(problem)) openFresh("/login");
       else setError(errorMessage(problem));
     },
-    [router],
+    [],
   );
 
   const loadPets = useCallback(
@@ -68,7 +67,7 @@ export default function PetsPage() {
   async function handleLogout() {
     try {
       await logout();
-      router.replace("/login");
+      openFresh("/login");
     } catch (problem) {
       showProblem(problem);
     }
@@ -95,6 +94,7 @@ export default function PetsPage() {
         </div>
       )}
 
+      {user && !user.emailVerified && <VerifyNotice key={user.email} email={user.email} />}
       {pets && medicines.length > 0 && <TodaysMedicines medicines={medicines} pets={pets} />}
       {pets && due.length > 0 && <DueVaccines due={due} pets={pets} />}
 

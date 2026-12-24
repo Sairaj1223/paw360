@@ -47,8 +47,10 @@ function messageFor(status: number) {
   if (status === 401) return "Please log in again.";
   if (status === 403) return "Your page is out of date. Please refresh and try again.";
   if (status === 404) return "This no longer exists. Please refresh the page.";
+  if (status === 410) return "This link has expired or was already used.";
   if (status === 413) return "This file is too big.";
   if (status === 415) return "Only PDF, JPG and PNG files are allowed.";
+  if (status === 429) return "Too many wrong passwords. Wait 15 minutes, or reset your password.";
   return "Could not reach the server. Is the backend running?";
 }
 

@@ -52,6 +52,7 @@ class ReminderServiceTest {
         service = new ReminderService(reminders, mail, "paw360@test.example", "http://localhost:3000");
         AppUser user = new AppUser("Priya", PRIYA, "not-a-real-hash");
         user.setEmailReminders(true);
+        user.setEmailVerified(true);
         owner = users.saveAndFlush(user).getId();
         pet = pets.create(owner, new PetRequest("Bruno", Species.DOG, null, Gender.MALE, null, null, null)).id();
     }
@@ -89,6 +90,18 @@ class ReminderServiceTest {
         add("Rabies", today);
         AppUser user = users.findById(owner).orElseThrow();
         user.setEmailReminders(false);
+        users.saveAndFlush(user);
+
+        service.sendWaiting(today);
+
+        assertEquals(0, toPriya().size());
+    }
+
+    @Test
+    void unconfirmedEmailsGetNothing() {
+        add("Rabies", today);
+        AppUser user = users.findById(owner).orElseThrow();
+        user.setEmailVerified(false);
         users.saveAndFlush(user);
 
         service.sendWaiting(today);

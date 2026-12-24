@@ -1,17 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
+import AuthPage, { authButton, authField, authLink } from "@/components/AuthPage";
 import { errorMessage } from "@/lib/api";
-import { login, register } from "@/lib/auth";
-
-const field =
-  "mt-1 w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-base font-normal outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-200";
+import { login, openFresh, register } from "@/lib/auth";
 
 // One form for both pages. Registering also asks for a name.
 export default function AuthForm({ mode }: { mode: "login" | "register" }) {
-  const router = useRouter();
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const isRegister = mode === "register";
@@ -27,7 +23,7 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
     try {
       if (isRegister) await register(String(form.get("name")).trim(), email, password);
       else await login(email, password);
-      router.replace("/pets");
+      openFresh("/pets");
     } catch (problem) {
       setError(errorMessage(problem));
       setSending(false);
@@ -35,22 +31,17 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-5 py-12">
-      <Link href="/" className="mb-8 text-lg font-bold text-emerald-800">🐾 Paw360</Link>
-      <h1 className="text-3xl font-bold tracking-tight">
-        {isRegister ? "Create your account" : "Log in"}
-      </h1>
-
+    <AuthPage title={isRegister ? "Create your account" : "Log in"}>
       <form method="post" onSubmit={handleSubmit} className="mt-6 flex flex-col gap-4 text-sm font-medium">
         {isRegister && (
           <label>
             Your name
-            <input name="name" required maxLength={80} pattern=".*\S.*" title="Enter your name" autoComplete="name" className={field} />
+            <input name="name" required maxLength={80} pattern=".*\S.*" title="Enter your name" autoComplete="name" className={authField} />
           </label>
         )}
         <label>
           Email
-          <input name="email" type="email" required maxLength={254} autoComplete="email" className={field} />
+          <input name="email" type="email" required maxLength={254} autoComplete="email" className={authField} />
         </label>
         <label>
           Password
@@ -62,7 +53,7 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
             maxLength={isRegister ? 72 : undefined}
             autoComplete={isRegister ? "new-password" : "current-password"}
             aria-describedby={isRegister ? "password-help" : undefined}
-            className={field}
+            className={authField}
           />
         </label>
         {isRegister && (
@@ -71,17 +62,20 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
 
         {error && <p role="alert" className="text-red-700">{error}</p>}
 
-        <button disabled={sending} className="mt-2 rounded-full bg-emerald-700 px-6 py-3 text-base font-semibold text-white hover:bg-emerald-800 disabled:opacity-60">
+        <button disabled={sending} className={authButton}>
           {sending ? "Please wait..." : isRegister ? "Create account" : "Log in"}
         </button>
       </form>
 
+      {!isRegister && (
+        <p className="mt-6"><Link href="/forgot-password" className={authLink}>Forgot your password?</Link></p>
+      )}
       <p className="mt-6 text-stone-600">
         {isRegister ? "Already have an account? " : "New to Paw360? "}
-        <Link href={isRegister ? "/login" : "/register"} className="font-semibold text-emerald-800 underline">
+        <Link href={isRegister ? "/login" : "/register"} className={authLink}>
           {isRegister ? "Log in" : "Create an account"}
         </Link>
       </p>
-    </main>
+    </AuthPage>
   );
 }

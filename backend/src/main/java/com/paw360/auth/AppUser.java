@@ -32,6 +32,9 @@ public class AppUser {
     @Column(nullable = false)
     private boolean emailReminders = false;
 
+    @Column(nullable = false)
+    private boolean emailVerified = false;
+
     protected AppUser() {
         // Hibernate needs an empty constructor.
     }
@@ -46,6 +49,10 @@ public class AppUser {
     public String getName() { return name; }
     public String getEmail() { return email; }
     public String getPasswordHash() { return passwordHash; }
+    public void setPasswordHash(String passwordHash) { this.passwordHash = passwordHash; }
+
+    public boolean isEmailVerified() { return emailVerified; }
+    public void setEmailVerified(boolean emailVerified) { this.emailVerified = emailVerified; }
 
     public boolean isEmailReminders() { return emailReminders; }
     public void setEmailReminders(boolean emailReminders) { this.emailReminders = emailReminders; }

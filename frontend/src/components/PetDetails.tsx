@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import MedicineForm from "@/components/MedicineForm";
 import RecordCard from "@/components/RecordCard";
@@ -9,6 +9,7 @@ import RecordForm from "@/components/RecordForm";
 import VaccinationForm from "@/components/VaccinationForm";
 import VaccinationItem from "@/components/VaccinationItem";
 import { ApiError, errorMessage, isLoggedOut } from "@/lib/api";
+import { openFresh } from "@/lib/auth";
 import { formatDate } from "@/lib/dates";
 import { deleteMedicine, describeDose, getMedicines, MEDICINE_STATUS } from "@/lib/medicines";
 import type { Medicine } from "@/lib/medicines";
@@ -32,7 +33,6 @@ const emptyBox = "mt-5 rounded-3xl border border-stone-200 bg-white px-6 py-10 t
 const clinicsNearMe = "https://www.google.com/maps/search/?api=1&query=veterinary+clinic+near+me";
 
 export default function PetDetails() {
-  const router = useRouter();
   const petId = Number(useParams<{ id: string }>().id);
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState("");
@@ -40,11 +40,11 @@ export default function PetDetails() {
 
   const showProblem = useCallback(
     (problem: unknown) => {
-      if (isLoggedOut(problem)) router.replace("/login");
+      if (isLoggedOut(problem)) openFresh("/login");
       else if (problem instanceof ApiError && problem.status === 404) setError("We couldn't find this. It may have been deleted.");
       else setError(errorMessage(problem));
     },
-    [router],
+    [],
   );
 
   const load = useCallback(

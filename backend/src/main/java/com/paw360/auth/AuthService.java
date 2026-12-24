@@ -1,5 +1,6 @@
 package com.paw360.auth;
 
+import com.paw360.common.NotFoundException;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -26,21 +27,30 @@ public class AuthService implements UserDetailsService {
     }
 
     public UserResponse register(RegisterRequest request) {
-        // Some characters, such as Hindi letters, use more than one byte.
-        if (request.password().getBytes(StandardCharsets.UTF_8).length > BCRYPT_MAX_BYTES) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Password is too long");
-        }
         AppUser user = new AppUser(
                 request.name().trim(),
                 cleanEmail(request.email()),
-                passwordEncoder.encode(request.password()));
+                hashPassword(request.password()));
         try {
             users.saveAndFlush(user);
         } catch (DataIntegrityViolationException e) {
             // The database allows each email only once.
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Email is already registered");
         }
-        return new UserResponse(user.getName(), user.getEmail());
+        return UserResponse.from(user);
+    }
+
+    public UserResponse findUser(Long id) {
+        return users.findById(id).map(UserResponse::from)
+                .orElseThrow(() -> new NotFoundException("User not found"));
+    }
+
+    String hashPassword(String password) {
+        // Some characters, such as Hindi letters, use more than one byte.
+        if (password.getBytes(StandardCharsets.UTF_8).length > BCRYPT_MAX_BYTES) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Password is too long");
+        }
+        return passwordEncoder.encode(password);
     }
 
     @Override
@@ -50,7 +60,7 @@ public class AuthService implements UserDetailsService {
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
     }
 
-    private static String cleanEmail(String email) {
+    static String cleanEmail(String email) {
         return email.trim().toLowerCase(Locale.ROOT);
     }
 }
