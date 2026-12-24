@@ -12,6 +12,10 @@ const nextConfig: NextConfig = {
   },
   cacheComponents: true,
   partialPrefetching: true,
+  experimental: {
+    // The AI assistant can need longer than the usual 30 seconds.
+    proxyTimeout: 60_000,
+  },
   turbopack: {
     rules: {
       "*.css": {

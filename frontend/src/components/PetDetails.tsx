@@ -17,7 +17,7 @@ import { describePet, getPet, SPECIES } from "@/lib/pets";
 import type { Pet } from "@/lib/pets";
 import { deleteRecord, fileUrl, formatSize, getRecords, RECORD_TYPES } from "@/lib/records";
 import type { MedicalRecord } from "@/lib/records";
-import { deleteVaccination, getVaccinations } from "@/lib/vaccinations";
+import { clinicsNearMe, deleteVaccination, getVaccinations } from "@/lib/vaccinations";
 import type { Vaccination } from "@/lib/vaccinations";
 
 type OpenForm =
@@ -29,8 +29,6 @@ type Data = { pet: Pet; medicines: Medicine[]; vaccinations: Vaccination[]; reco
 
 const addButton = "rounded-full bg-emerald-700 px-5 py-2.5 font-semibold text-white hover:bg-emerald-800";
 const emptyBox = "mt-5 rounded-3xl border border-stone-200 bg-white px-6 py-10 text-center text-stone-600";
-
-const clinicsNearMe = "https://www.google.com/maps/search/?api=1&query=veterinary+clinic+near+me";
 
 export default function PetDetails() {
   const petId = Number(useParams<{ id: string }>().id);
@@ -100,6 +98,14 @@ export default function PetDetails() {
               <p className="text-sm text-stone-600">{describePet(data.pet)}</p>
             </div>
           </header>
+
+          <Link href={`/pets/${petId}/assistant`} className="mt-6 flex items-center justify-between gap-4 rounded-3xl bg-violet-100 p-5 hover:bg-violet-200">
+            <span>
+              <span className="block font-bold">Ask the AI assistant</span>
+              <span className="text-sm text-stone-700">Food, grooming, behaviour and vet visits</span>
+            </span>
+            <span aria-hidden="true">→</span>
+          </Link>
 
           <section aria-labelledby="medicines-title" className="mt-10">
             <div className="flex flex-wrap items-center justify-between gap-3">

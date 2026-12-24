@@ -94,7 +94,7 @@ export default function PetsPage() {
         </div>
       )}
 
-      {user && !user.emailVerified && <VerifyNotice key={user.email} email={user.email} />}
+      {user && !user.emailVerified && <VerifyNotice key={`verify-${user.email}`} email={user.email} />}
       {pets && medicines.length > 0 && <TodaysMedicines medicines={medicines} pets={pets} />}
       {pets && due.length > 0 && <DueVaccines due={due} pets={pets} />}
 
@@ -116,7 +116,7 @@ export default function PetsPage() {
         </ul>
       )}
 
-      {user && pets && <ReminderSwitch key={user.email} email={user.email} startsOn={emailReminders} />}
+      {user && pets && <ReminderSwitch key={`reminders-${user.email}`} email={user.email} startsOn={emailReminders} />}
 
       {form && (
         <PetForm

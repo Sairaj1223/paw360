@@ -1,5 +1,7 @@
 import { request } from "./api";
 
+export const clinicsNearMe = "https://www.google.com/maps/search/?api=1&query=veterinary+clinic+near+me";
+
 export const STATUS = {
   OVERDUE: { label: "Overdue", style: "bg-red-100 text-red-800" },
   DUE_SOON: { label: "Due soon", style: "bg-amber-100 text-amber-900" },
